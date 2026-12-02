@@ -1,0 +1,17 @@
+﻿<resources>
+    <string name="app_name">Gesture</string>
+    <string name="camera_permission_rationale">Camera access is required for on-device hand gesture recognition.</string>
+    <string name="camera_permission_denied">Camera permission denied. Enable it in system settings to use Gesture.</string>
+    <string name="camera_error">Camera unavailable</string>
+    <string name="settings">Settings</string>
+    <string name="debug">Debug</string>
+    <string name="no_gesture">No gesture</string>
+    <string name="tracking_on">Tracking</string>
+    <string name="tracking_off">No hand</string>
+    <string name="sequence_label">Sequence</string>
+    <string name="confidence_label">Confidence</string>
+    <string name="sequence_timeout_label">Sequence timeout</string>
+    <string name="hold_ms_label">Hold duration</string>
+    <string name="clear_sequence">Clear</string>
+    <string name="switch_camera">Switch camera</string>
+</resources>

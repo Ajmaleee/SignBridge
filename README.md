@@ -1,0 +1,52 @@
+﻿# Gesture
+
+Native Android gesture recognition app for the Lenovo Tab M10 LTE (TB-X505X), built as source-only Kotlin/CameraX/MediaPipe project. It runs fully on-device with no WebView, cloud, or server dependency.
+
+## Target
+- Device: Lenovo Tab M10 LTE (TB-X505X)
+- SoC/RAM: Snapdragon 429, ~2.8 GB RAM
+- OS: Android 10 (API 29)
+- Screen: 1280x800
+- Target FPS: 15-20 inference FPS where possible (real measured FPS/latency shown in debug)
+
+## Stack
+- Kotlin, Android Views/ViewBinding, Material 3 theme base
+- CameraX (`Preview` + `ImageAnalysis`, `STRATEGY_KEEP_ONLY_LATEST`)
+- MediaPipe Tasks Vision `HandLandmarker` (LIVE_STREAM)
+- Bundled model: `app/src/main/assets/hand_landmarker.task`
+
+## Architecture
+- `domain/` - UI-independent models (`GestureType`, `HandObservation`, `GestureResult`, `SequenceMatch`, `FrameMetrics`)
+- `config/` - runtime config and sequence presets (`GestureConfig`, `SequencePresets`)
+- `recognition/` - recognition engine
+  - `GestureClassifier` - geometric landmark classification
+  - `GestureStabilizer` - hold/transition/duplicate suppression, per-hand state
+  - `GestureSequenceEngine` - ordered sequence matching, timeout/reset, configurable definitions
+  - `HandLandmarkerEngine` - MediaPipe LIVE_STREAM wrapper, result mapping, metrics
+- `camera/CameraFrameAnalyzer` - ImageAnalysis -> MPImage, front-camera mirroring, frame drop when busy, bitmap reuse
+- `ui/` - `MainActivity`, `GestureViewModel`, XML layout and minimal glass overlay
+
+## Gestures
+Recognized: Open Palm, Fist, Pointing, Peace, Thumbs Up, Thumbs Down, Rock. Classifier also includes Pinch and Three internally for extensibility; UI/config can expose them as needed.
+
+Sequence features: consecutive gestures, ordered matching, hold detection, transition detection, configurable confidence threshold, duplicate prevention, sequence timeout/reset, left/right handedness in observations.
+
+## Performance Notes
+- Low-res analyzer target: 640x480 RGBA_8888
+- Backpressure: `STRATEGY_KEEP_ONLY_LATEST`
+- Single analysis executor thread; analyzer drops frames when engine is busy
+- Bitmaps are reused; `ImageProxy` is closed in `finally`
+- UI updates are StateFlow-driven and avoid per-frame object-heavy rendering
+
+## Build / CI
+This repository is source-only and was not compiled in this environment. No APK/AAB is included.
+
+For GitHub Actions, use a standard Android workflow with JDK 17, Android SDK 34, and run `./gradlew assembleDebug` in CI. On Linux runners ensure `gradlew` is executable (`git update-index --chmod=+x gradlew`).
+
+## SDK / Gradle
+- `minSdk 29`, `targetSdk/compileSdk 34`
+- AGP `8.5.2`, Kotlin `1.9.24`, Gradle `8.7`
+- Java/Kotlin target 17
+
+## Model
+The MediaPipe hand landmarker model is expected at `app/src/main/assets/hand_landmarker.task`. If missing in CI, download the official MediaPipe hand landmarker task model before build.
