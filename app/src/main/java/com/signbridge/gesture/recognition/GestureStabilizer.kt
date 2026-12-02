@@ -18,6 +18,9 @@ class GestureStabilizer(
         val isNewCommitted: Boolean
     )
 
+    // Backward-compatible name used by coordinator/UI.
+    typealias StableResult = StableOutput
+
     private data class HandState(
         var candidate: GestureType = GestureType.UNKNOWN,
         var candidateSinceMs: Long = 0L,
