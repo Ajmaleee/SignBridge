@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.domain
+package com.signbridge.gesture.domain
 
 enum class GestureType(val displayName: String) {
     OPEN_PALM("Open Palm"),

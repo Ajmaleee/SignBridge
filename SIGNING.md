@@ -1,4 +1,4 @@
-﻿# Signing (local / CI)
+# Signing (local / CI)
 
 This app supports a stable release signing key so updates can be installed over previous versions. **Do not commit keystore or passwords.**
 

@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.recognition
+package com.signbridge.gesture.recognition
 
 import com.signbridge.gesture.config.GestureConfig
 import com.signbridge.gesture.domain.GestureResult

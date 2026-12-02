@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.domain
+package com.signbridge.gesture.domain
 
 data class GestureResult(
     val gesture: GestureType,

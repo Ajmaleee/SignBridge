@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.config
+package com.signbridge.gesture.config
 
 data class GestureConfig(
     val confidenceThreshold: Float = 0.65f,

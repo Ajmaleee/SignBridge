@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.domain
+package com.signbridge.gesture.domain
 
 data class LandmarkPoint(
     val x: Float,

@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.config
+package com.signbridge.gesture.config
 
 import com.signbridge.gesture.domain.GestureType
 

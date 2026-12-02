@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.ui
+package com.signbridge.gesture.ui
 
 import android.Manifest
 import android.content.pm.PackageManager

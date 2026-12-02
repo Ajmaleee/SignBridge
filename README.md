@@ -1,4 +1,4 @@
-﻿# Gesture
+# Gesture
 
 Native Android gesture recognition app for the Lenovo Tab M10 LTE (TB-X505X), built as source-only Kotlin/CameraX/MediaPipe project. It runs fully on-device with no WebView, cloud, or server dependency.
 

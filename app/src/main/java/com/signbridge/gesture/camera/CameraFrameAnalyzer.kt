@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.camera
+package com.signbridge.gesture.camera
 
 import android.graphics.Bitmap
 import android.graphics.Matrix

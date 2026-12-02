@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.ui
+package com.signbridge.gesture.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

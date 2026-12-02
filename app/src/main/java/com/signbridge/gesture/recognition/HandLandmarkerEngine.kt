@@ -1,4 +1,4 @@
-﻿package com.signbridge.gesture.recognition
+package com.signbridge.gesture.recognition
 
 import android.content.Context
 import android.os.SystemClock

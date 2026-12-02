@@ -1,4 +1,4 @@
-﻿<resources>
+<resources>
     <string name="app_name">Gesture</string>
     <string name="camera_permission_rationale">Camera access is required for on-device hand gesture recognition.</string>
     <string name="camera_permission_denied">Camera permission denied. Enable it in system settings to use Gesture.</string>
