@@ -1,6 +1,7 @@
 ﻿/.gradle/
 /.idea/
 /local.properties
+/keystore.properties
 .DS_Store
 /build/
 /captures/
@@ -13,3 +14,6 @@
 /app/debug/
 *.apk
 *.aab
+*.jks
+*.keystore
+release-keystore.*

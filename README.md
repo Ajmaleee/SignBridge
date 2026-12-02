@@ -43,6 +43,9 @@ This repository is source-only and was not compiled in this environment. No APK/
 
 For GitHub Actions, use a standard Android workflow with JDK 17, Android SDK 34, and run `./gradlew assembleDebug` in CI. On Linux runners ensure `gradlew` is executable (`git update-index --chmod=+x gradlew`).
 
+## Release Signing
+To install updates over previous installs, use the same release keystore for every build. See `SIGNING.md` and `keystore.properties.example`. Keystores/passwords are gitignored; use GitHub Actions secrets for CI signing.
+
 ## SDK / Gradle
 - `minSdk 29`, `targetSdk/compileSdk 34`
 - AGP `8.5.2`, Kotlin `1.9.24`, Gradle `8.7`
