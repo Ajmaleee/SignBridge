@@ -42,8 +42,13 @@ class GestureViewModel : ViewModel() {
 
     fun onRecognitionResults(results: List<GestureResult>, metrics: FrameMetrics) {
         val stabilized = coordinator.consume(results)
-        val committed = stabilized.filter { it.isNewCommitted && it.result?.gesture?.isKnown == true }
-        val primary = stabilized.mapNotNull { it.result }.filter { it.gesture.isKnown }.maxByOrNull { it.confidence }
+        val committed = stabilized.filter { candidate ->
+            candidate.isNewCommitted && candidate.result?.gesture?.isKnown == true
+        }
+        val primary = stabilized
+            .mapNotNull { stable -> stable.result }
+            .filter { result -> result.gesture.isKnown }
+            .maxByOrNull { result -> result.confidence }
 
         var matched: SequenceMatch? = null
         for (s in committed) {
