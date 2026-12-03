@@ -61,7 +61,7 @@ class CameraFrameAnalyzer(
         val height = imageProxy.height
         val bitmap = ensureBitmap(width, height)
 
-        if (imageProxy.format == android.graphics.ImageFormat.RGBA_8888 && plane != null) {
+        if (imageProxy.format == android.graphics.PixelFormat.RGBA_8888 && plane != null) {
             val buffer = plane.buffer
             val rowStride = plane.rowStride
             val pixelStride = plane.pixelStride
@@ -138,6 +138,8 @@ class CameraFrameAnalyzer(
         val yBuffer = yPlane.buffer
         val uBuffer = uPlane.buffer
         val vBuffer = vPlane.buffer
+        val vRowStride = vPlane.rowStride
+        val vPixelStride = vPlane.pixelStride
 
         val yRowStride = yPlane.rowStride
         val uvRowStride = uPlane.rowStride
@@ -153,9 +155,10 @@ class CameraFrameAnalyzer(
             val uvRow = uvRowStride * (y / 2)
             for (x in 0 until width) {
                 val yVal = (yBuffer.getSafe(yRow + x).toInt() and 0xFF)
-                val uvIndex = uvRow + (x / 2) * uvPixelStride
-                val uVal = (uBuffer.getSafe(uvIndex).toInt() and 0xFF) - 128
-                val vVal = (vBuffer.getSafe(uvIndex).toInt() and 0xFF) - 128
+                val uIndex = uvRow + (x / 2) * uvPixelStride
+                val vIndex = vRowStride * (y / 2) + (x / 2) * vPixelStride
+                val uVal = (uBuffer.getSafe(uIndex).toInt() and 0xFF) - 128
+                val vVal = (vBuffer.getSafe(vIndex).toInt() and 0xFF) - 128
 
                 var r = yVal + (1.370705f * vVal).toInt()
                 var g = yVal - (0.698001f * vVal).toInt() - (0.337633f * uVal).toInt()

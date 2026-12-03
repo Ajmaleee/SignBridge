@@ -1,13 +1,11 @@
 package com.signbridge.gesture.ui
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.signbridge.gesture.config.GestureConfig
 import com.signbridge.gesture.config.SequenceDefinition
 import com.signbridge.gesture.config.SequencePresets
 import com.signbridge.gesture.domain.FrameMetrics
 import com.signbridge.gesture.domain.GestureResult
-import com.signbridge.gesture.domain.GestureType
 import com.signbridge.gesture.domain.SequenceMatch
 import com.signbridge.gesture.recognition.GestureRecognitionCoordinator
 import com.signbridge.gesture.recognition.GestureSequenceEngine

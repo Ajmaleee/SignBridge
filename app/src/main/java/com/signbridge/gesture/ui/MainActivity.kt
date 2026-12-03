@@ -4,11 +4,13 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
+import android.util.Size
 import android.view.View
 import android.widget.SeekBar
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.AspectRatio
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -27,6 +29,7 @@ import com.signbridge.gesture.domain.GestureResult
 import com.signbridge.gesture.recognition.GestureClassifier
 import com.signbridge.gesture.recognition.HandLandmarkerEngine
 import kotlinx.coroutines.launch
+import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -75,10 +78,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        try { cameraProvider?.unbindAll() } catch (_: Throwable) {}
-        frameAnalyzer?.close()
-        handEngine?.close()
+        try {
+            cameraProvider?.unbindAll()
+        } catch (e: Throwable) {
+            Log.w(TAG, "unbindAll failed", e)
+        }
         analysisExecutor?.shutdown()
+        handEngine?.close()
+        frameAnalyzer?.close()
     }
 
     private fun setupImmersiveMode() {
@@ -123,7 +130,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderState(state: com.signbridge.gesture.ui.UiState) {
+    private fun renderState(state: UiState) {
         val gesture = state.currentGesture
         binding.gestureLabel.text = gesture?.gesture?.displayName ?: getString(R.string.no_gesture)
         binding.gestureConfidence.text = if (gesture != null && gesture.gesture.isKnown) {
@@ -132,13 +139,13 @@ class MainActivity : AppCompatActivity() {
 
         binding.trackingLabel.text = if (state.tracking) getString(R.string.tracking_on) else getString(R.string.tracking_off)
         val dotColor = ContextCompat.getColor(this, if (state.tracking) R.color.status_ok else R.color.status_off)
-        binding.trackingDot.background.setTint(dotColor)
+        binding.trackingDot.background?.mutate()?.setTint(dotColor)
 
         binding.sequenceText.text = formatSequence(state.recentGestures)
         binding.sequenceMatch.text = state.lastSequenceMatch?.name ?: ""
 
         val fps = if (state.metrics.inferenceFps > 0f) state.metrics.inferenceFps else state.analysisFps
-        binding.fpsText.text = String.format("%.1f fps", fps)
+        binding.fpsText.text = String.format(Locale.US, "%.1f fps", fps)
         binding.latencyText.text = "${state.metrics.inferenceMs} ms"
         binding.debugPanel.visibility = if (state.debugVisible) View.VISIBLE else View.GONE
 
@@ -148,7 +155,7 @@ class MainActivity : AppCompatActivity() {
         binding.seekConfidence.progress = (state.config.confidenceThreshold * 100).toInt()
         binding.seekHold.progress = state.config.holdDurationMs.toInt()
         binding.seekTimeout.progress = state.config.sequenceTimeoutMs.toInt()
-        binding.confidenceValue.text = String.format("%.2f", state.config.confidenceThreshold)
+        binding.confidenceValue.text = String.format(Locale.US, "%.2f", state.config.confidenceThreshold)
         binding.holdValue.text = "${state.config.holdDurationMs} ms"
         binding.timeoutValue.text = "${state.config.sequenceTimeoutMs} ms"
 
@@ -178,8 +185,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun ensureCameraPermission() {
-        if (hasCameraPermission()) startCamera()
-        else permissionLauncher.launch(Manifest.permission.CAMERA)
+        // When permission is already granted, onResume() starts the camera.
+        if (!hasCameraPermission()) permissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
     private fun hasCameraPermission(): Boolean =
@@ -209,24 +216,26 @@ class MainActivity : AppCompatActivity() {
 
         val cameraSelector = CameraSelector.Builder().requireLensFacing(lensFacing).build()
 
-        preview = Preview.Builder()
-            .setTargetAspectRatio(androidx.camera.core.AspectRatio.RATIO_4_3)
-            .build().also {
-                it.setSurfaceProvider(binding.viewFinder.surfaceProvider)
-            }
+        val previewUseCase = Preview.Builder()
+            .setTargetAspectRatio(AspectRatio.RATIO_4_3)
+            .build()
+            .also { it.setSurfaceProvider(binding.viewFinder.surfaceProvider) }
 
-        imageAnalysis = ImageAnalysis.Builder()
+        val analysisUseCase = ImageAnalysis.Builder()
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-            .setTargetResolution(android.util.Size(640, 480)) // low-res inference stream
-            .build().also {
-                it.setAnalyzer(executor, analyzer)
-            }
+            .setTargetResolution(Size(640, 480)) // low-res inference stream
+            .build()
+            .also { it.setAnalyzer(executor, analyzer) }
+
+        preview = previewUseCase
+        imageAnalysis = analysisUseCase
 
         try {
             provider.unbindAll()
-            provider.bindToLifecycle(this, cameraSelector, preview, imageAnalysis)
-            binding.viewFinder.scaleX = if (lensFacing == CameraSelector.LENS_FACING_FRONT) -1f else 1f
+            provider.bindToLifecycle(this, cameraSelector, previewUseCase, analysisUseCase)
+            // PreviewView already mirrors the front camera preview, so no manual flip here.
+            binding.viewFinder.scaleX = 1f
         } catch (e: Exception) {
             Log.e(TAG, "bindCameraUseCases failed", e)
             viewModel.onError(getString(R.string.camera_error))

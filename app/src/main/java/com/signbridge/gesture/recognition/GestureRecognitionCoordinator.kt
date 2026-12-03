@@ -2,7 +2,6 @@ package com.signbridge.gesture.recognition
 
 import com.signbridge.gesture.config.GestureConfig
 import com.signbridge.gesture.domain.GestureResult
-import com.signbridge.gesture.domain.GestureType
 import com.signbridge.gesture.domain.Handedness
 
 /**
@@ -14,9 +13,9 @@ class GestureRecognitionCoordinator(
 ) {
     private val stabilizers = mutableMapOf<Handedness, GestureStabilizer>()
 
-    fun consume(results: List<GestureResult>): List<GestureStabilizer.StableResult> {
+    fun consume(results: List<GestureResult>): List<GestureStabilizer.StableOutput> {
         val byHand = results.groupBy { it.handedness }
-        val outputs = mutableListOf<GestureStabilizer.StableResult>()
+        val outputs = mutableListOf<GestureStabilizer.StableOutput>()
         for ((hand, handResults) in byHand) {
             val stabilizer = stabilizers.getOrPut(hand) { GestureStabilizer(configProvider) }
             val best = handResults.maxByOrNull { it.confidence }

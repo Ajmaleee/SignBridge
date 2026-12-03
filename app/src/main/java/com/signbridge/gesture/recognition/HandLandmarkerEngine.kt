@@ -3,7 +3,6 @@ package com.signbridge.gesture.recognition
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
-import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.framework.image.MPImage
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
@@ -54,7 +53,7 @@ class HandLandmarkerEngine(
                 .setMinHandDetectionConfidence(minHandDetectionConfidence)
                 .setMinHandPresenceConfidence(minHandPresenceConfidence)
                 .setMinTrackingConfidence(minTrackingConfidence)
-                .setResultListener(::handleResult)
+                .setResultListener { result, image -> handleResult(result, image) }
                 .setErrorListener { e ->
                     Log.e(TAG, "HandLandmarker error", e)
                     onError(e.message ?: "Recognition error")
@@ -83,7 +82,7 @@ class HandLandmarkerEngine(
         }
     }
 
-    private fun handleResult(result: HandLandmarkerResult, inputImage: MPImage) {
+    private fun handleResult(result: HandLandmarkerResult, @Suppress("UNUSED_PARAMETER") inputImage: MPImage) {
         if (isClosed.get()) return
         val now = SystemClock.elapsedRealtime()
         val inferenceMs = (now - lastInferenceStart.get()).coerceAtLeast(0L)

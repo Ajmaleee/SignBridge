@@ -3,7 +3,6 @@ package com.signbridge.gesture.recognition
 import com.signbridge.gesture.config.GestureConfig
 import com.signbridge.gesture.config.SequenceDefinition
 import com.signbridge.gesture.domain.GestureResult
-import com.signbridge.gesture.domain.GestureType
 import com.signbridge.gesture.domain.SequenceMatch
 
 class GestureSequenceEngine(
