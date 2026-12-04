@@ -10,9 +10,14 @@
         android:id="@+id/viewFinder"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:keepScreenOn="true"
         app:implementationMode="performance"
         app:scaleType="fillCenter" />
+
+    <!-- Hand skeleton / landmark overlay -->
+    <com.signbridge.gesture.ui.HandOverlayView
+        android:id="@+id/handOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
     <!-- Subtle top/bottom scrim for legibility, not a heavy gradient -->
     <View
@@ -73,33 +78,53 @@
             android:layout_weight="1" />
 
         <ImageButton
+            android:id="@+id/btnMute"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_glass_circle"
+            android:contentDescription="@string/speech_toggle"
+            android:padding="10dp"
+            android:src="@drawable/ic_volume"
+            app:tint="@color/text_primary" />
+
+        <ImageButton
+            android:id="@+id/btnLibrary"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_glass_circle"
+            android:contentDescription="@string/library"
+            android:padding="10dp"
+            android:src="@drawable/ic_library"
+            app:tint="@color/text_primary" />
+
+        <ImageButton
             android:id="@+id/btnDebugToggle"
             android:layout_width="40dp"
             android:layout_height="40dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/bg_glass_circle"
             android:contentDescription="@string/debug"
             android:padding="10dp"
             android:src="@drawable/ic_debug"
             app:tint="@color/text_primary" />
 
-        <Space android:layout_width="8dp" android:layout_height="0dp" />
-
         <ImageButton
             android:id="@+id/btnSwitchCamera"
             android:layout_width="40dp"
             android:layout_height="40dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/bg_glass_circle"
             android:contentDescription="@string/switch_camera"
             android:padding="10dp"
             android:src="@drawable/ic_camera_switch"
             app:tint="@color/text_primary" />
 
-        <Space android:layout_width="8dp" android:layout_height="0dp" />
-
         <ImageButton
             android:id="@+id/btnSettings"
             android:layout_width="40dp"
             android:layout_height="40dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/bg_glass_circle"
             android:contentDescription="@string/settings"
             android:padding="10dp"
@@ -153,6 +178,17 @@
                     android:fontFamily="sans-serif-medium" />
             </LinearLayout>
 
+            <!-- One entry per tracked hand (supports two hands) -->
+            <TextView
+                android:id="@+id/handsText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+
             <TextView
                 android:id="@+id/sequenceTitle"
                 android:layout_width="wrap_content"
@@ -183,6 +219,28 @@
                 android:textColor="#CCFFFFFF"
                 android:textSize="12sp"
                 android:fontFamily="sans-serif-medium" />
+
+            <!-- Palm hold: reads the sequence aloud when it fills up -->
+            <TextView
+                android:id="@+id/palmLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/palmProgress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="4dp"
+                android:max="100"
+                android:progressTint="@color/accent"
+                android:progressBackgroundTint="@color/glass_stroke"
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -226,6 +284,83 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Training card (replaces the bottom panel while training) -->
+    <LinearLayout
+        android:id="@+id/trainingCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="28dp"
+        android:background="@drawable/bg_glass_panel_strong"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/trainingTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/trainingStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <ProgressBar
+            android:id="@+id/trainingProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_marginTop="10dp"
+            android:max="100"
+            android:progressTint="@color/accent"
+            android:progressBackgroundTint="@color/glass_stroke" />
+
+        <TextView
+            android:id="@+id/trainingSteps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
+            android:fontFamily="sans-serif-medium" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnTrainUndo"
+                style="@style/GlassButton"
+                android:text="@string/undo" />
+
+            <TextView
+                android:id="@+id/btnTrainSave"
+                style="@style/GlassButton"
+                android:layout_marginStart="8dp"
+                android:text="@string/save" />
+
+            <TextView
+                android:id="@+id/btnTrainCancel"
+                style="@style/GlassButton"
+                android:layout_marginStart="8dp"
+                android:text="@string/cancel" />
+        </LinearLayout>
+    </LinearLayout>
+
     <!-- Error banner -->
     <TextView
         android:id="@+id/errorBanner"
@@ -241,7 +376,7 @@
         android:textSize="13sp"
         android:visibility="gone" />
 
-    <!-- Settings scrim -->
+    <!-- Panel scrim -->
     <View
         android:id="@+id/settingsScrim"
         android:layout_width="match_parent"
@@ -249,14 +384,14 @@
         android:background="#66000000"
         android:visibility="gone" />
 
-    <!-- Settings panel -->
+    <!-- Settings panel (scrolls; becomes a side sheet in landscape) -->
     <LinearLayout
         android:id="@+id/settingsPanel"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
         android:layout_margin="16dp"
-        android:background="@drawable/bg_glass_panel"
+        android:background="@drawable/bg_glass_panel_strong"
         android:orientation="vertical"
         android:padding="18dp"
         android:visibility="gone">
@@ -278,109 +413,104 @@
 
             <TextView
                 android:id="@+id/btnCloseSettings"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Done"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:fontFamily="sans-serif-medium"
-                android:padding="6dp" />
+                style="@style/GlassButton"
+                android:text="@string/done" />
         </LinearLayout>
 
-        <!-- Confidence -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="false"
+            android:overScrollMode="ifContentScrolls">
+
+            <LinearLayout
+                android:id="@+id/settingsContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="16dp" />
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- Library panel: custom gestures + sequences -->
+    <LinearLayout
+        android:id="@+id/libraryPanel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:layout_margin="16dp"
+        android:background="@drawable/bg_glass_panel_strong"
+        android:orientation="vertical"
+        android:padding="18dp"
+        android:visibility="gone">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/confidence_label"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
-            <TextView
-                android:id="@+id/confidenceValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:text="@string/library"
                 android:textColor="@color/text_primary"
-                android:textSize="13sp"
+                android:textSize="20sp"
                 android:fontFamily="sans-serif-medium" />
-        </LinearLayout>
-        <SeekBar
-            android:id="@+id/seekConfidence"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="95" />
 
-        <!-- Hold -->
+            <TextView
+                android:id="@+id/btnCloseLibrary"
+                style="@style/GlassButton"
+                android:text="@string/done" />
+        </LinearLayout>
+
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/hold_ms_label"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
-            <TextView
-                android:id="@+id/holdValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
-                android:fontFamily="sans-serif-medium" />
-        </LinearLayout>
-        <SeekBar
-            android:id="@+id/seekHold"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="1500" />
-
-        <!-- Timeout -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/sequence_timeout_label"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
-            <TextView
-                android:id="@+id/timeoutValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
-                android:fontFamily="sans-serif-medium" />
-        </LinearLayout>
-        <SeekBar
-            android:id="@+id/seekTimeout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="5000" />
-
-        <TextView
-            android:id="@+id/btnClearSequence"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="@string/clear_sequence"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:fontFamily="sans-serif-medium"
-            android:padding="6dp" />
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnAddGesture"
+                style="@style/GlassButton"
+                android:text="@string/add_gesture" />
+
+            <TextView
+                android:id="@+id/btnAddSequence"
+                style="@style/GlassButton"
+                android:layout_marginStart="8dp"
+                android:text="@string/add_sequence" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/library_hint"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="ifContentScrolls">
+
+            <LinearLayout
+                android:id="@+id/libraryContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="16dp" />
+        </ScrollView>
+
+        <TextView
+            android:id="@+id/btnRestoreDefaults"
+            style="@style/GlassButton"
+            android:layout_marginTop="8dp"
+            android:text="@string/restore_defaults" />
     </LinearLayout>
 
 </FrameLayout>

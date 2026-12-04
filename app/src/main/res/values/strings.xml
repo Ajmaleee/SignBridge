@@ -9,9 +9,16 @@
     <string name="tracking_on">Tracking</string>
     <string name="tracking_off">No hand</string>
     <string name="sequence_label">Sequence</string>
-    <string name="confidence_label">Confidence</string>
-    <string name="sequence_timeout_label">Sequence timeout</string>
-    <string name="hold_ms_label">Hold duration</string>
-    <string name="clear_sequence">Clear</string>
     <string name="switch_camera">Switch camera</string>
+    <string name="speech_toggle">Voice on/off</string>
+    <string name="library">Gestures &amp; sequences</string>
+    <string name="library_hint">Tap an item to rename it. Tap ✕ to delete.</string>
+    <string name="add_gesture">+ Gesture</string>
+    <string name="add_sequence">+ Sequence</string>
+    <string name="restore_defaults">Restore default sequences</string>
+    <string name="done">Done</string>
+    <string name="undo">Undo</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="palm_hold_hint">Keep the palm up to read the sequence aloud…</string>
 </resources>

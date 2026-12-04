@@ -5,27 +5,36 @@ import com.signbridge.gesture.domain.GestureResult
 import com.signbridge.gesture.domain.Handedness
 
 /**
- * Coordinates per-hand stabilization and exposes clean committed gesture events.
+ * Keeps one stabilizer per hand (left, right, both) and exposes clean committed gesture events.
  * Recognition is independent of UI; this class can be reused by tests or other surfaces.
  */
 class GestureRecognitionCoordinator(
     private val configProvider: () -> GestureConfig
 ) {
-    private val stabilizers = mutableMapOf<Handedness, GestureStabilizer>()
+    private class Slot(val stabilizer: GestureStabilizer, var lastSeenMs: Long)
 
-    fun consume(results: List<GestureResult>): List<GestureStabilizer.StableOutput> {
+    private val slots = mutableMapOf<Handedness, Slot>()
+
+    /** Call once per frame, also when no hand is visible, so absent hands can be re-armed. */
+    fun consume(results: List<GestureResult>, nowMs: Long): List<GestureStabilizer.StableOutput> {
         val byHand = results.groupBy { it.handedness }
         val outputs = mutableListOf<GestureStabilizer.StableOutput>()
         for ((hand, handResults) in byHand) {
-            val stabilizer = stabilizers.getOrPut(hand) { GestureStabilizer(configProvider) }
-            val best = handResults.maxByOrNull { it.confidence }
-            outputs.add(stabilizer.consume(best))
+            val slot = slots.getOrPut(hand) { Slot(GestureStabilizer(configProvider), nowMs) }
+            slot.lastSeenMs = nowMs
+            outputs.add(slot.stabilizer.consume(handResults.maxByOrNull { it.confidence }))
         }
-        // decay missing hands? keep simple: no update means stabilizer holds prior state until new frame arrives
+        for ((hand, slot) in slots) {
+            if (hand !in byHand && nowMs - slot.lastSeenMs > ABSENT_RESET_MS) slot.stabilizer.reset()
+        }
         return outputs
     }
 
     fun reset() {
-        stabilizers.clear()
+        slots.clear()
+    }
+
+    private companion object {
+        const val ABSENT_RESET_MS = 700L
     }
 }

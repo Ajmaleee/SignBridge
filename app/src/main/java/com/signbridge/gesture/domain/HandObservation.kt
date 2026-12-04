@@ -16,7 +16,16 @@ data class HandObservation(
 enum class Handedness(val label: String) {
     LEFT("Left"),
     RIGHT("Right"),
-    UNKNOWN("Hand");
+    UNKNOWN("Hand"),
+
+    /** Used for gestures that need both hands together. */
+    BOTH("Both");
+
+    fun opposite(): Handedness = when (this) {
+        LEFT -> RIGHT
+        RIGHT -> LEFT
+        else -> this
+    }
 
     companion object {
         fun fromLabel(label: String?): Handedness = when (label?.lowercase()) {

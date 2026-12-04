@@ -53,3 +53,15 @@ To install updates over previous installs, use the same release keystore for eve
 
 ## Model
 The MediaPipe hand landmarker model is expected at `app/src/main/assets/hand_landmarker.task`. If missing in CI, download the official MediaPipe hand landmarker task model before build.
+
+## Features added in this version
+
+- **Hand landmark overlay** – live 21-point skeleton for every tracked hand (toggle in Settings).
+- **Two-hand tracking** – up to two hands, each classified separately; trained two-hand gestures supported.
+- **Landscape + portrait** – rotates freely; camera frames and the overlay stay aligned.
+- **Voice** – every detected gesture and matched sequence is spoken in a deep male voice
+  (auto-picks the best male-sounding installed voice, low pitch; change voice/pitch/speed/volume in Settings).
+- **Palm hold = read aloud** – hold an open palm for 4 s (configurable) and the whole detected sequence is read out.
+- **Train on the spot** – library button → **+ Gesture** (name, optional spoken phrase, one or two hands, hold the pose
+  for ~4 s) or **+ Sequence** (perform the gestures in order, tap Save). Tap an item to rename, ✕ to delete.
+- **Everything is a setting** – detection, recognition, sequence, palm, voice and display options, all persisted.

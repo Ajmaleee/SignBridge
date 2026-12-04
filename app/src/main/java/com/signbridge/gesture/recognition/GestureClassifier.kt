@@ -99,7 +99,7 @@ class GestureClassifier {
         val lateral = when (handedness) {
             Handedness.LEFT -> tip.x < ip.x - 0.015f
             Handedness.RIGHT -> tip.x > ip.x + 0.015f
-            Handedness.UNKNOWN -> abs(tip.x - ip.x) > 0.03f
+            Handedness.UNKNOWN, Handedness.BOTH -> abs(tip.x - ip.x) > 0.03f
         }
         return spread > base * 1.2f && lateral
     }

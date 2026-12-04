@@ -2,12 +2,10 @@ package com.signbridge.gesture.recognition
 
 import com.signbridge.gesture.config.GestureConfig
 import com.signbridge.gesture.domain.GestureResult
-import com.signbridge.gesture.domain.GestureType
-import com.signbridge.gesture.domain.Handedness
 
 /**
- * Temporal stabilizer: hold detection, duplicate suppression, transition detection.
- * Stateless with respect to UI; keeps per-hand temporal state.
+ * Temporal stabilizer for ONE hand: hold detection, transition detection and re-arming.
+ * A gesture is committed once it has been seen continuously for the hold duration.
  */
 class GestureStabilizer(
     private val configProvider: () -> GestureConfig
@@ -18,56 +16,51 @@ class GestureStabilizer(
         val isNewCommitted: Boolean
     )
 
-    private data class HandState(
-        var candidate: GestureType = GestureType.UNKNOWN,
-        var candidateSinceMs: Long = 0L,
-        var committed: GestureType = GestureType.UNKNOWN,
-        var committedAtMs: Long = 0L,
-        var lastEmittedAtMs: Long = 0L
-    )
-
-    private val states = mutableMapOf<Handedness, HandState>()
+    private var candidateKey = ""
+    private var candidateSinceMs = 0L
+    private var committedKey = ""
+    private var committedAtMs = 0L
 
     fun consume(raw: GestureResult?): StableOutput {
         val cfg = configProvider()
-        if (raw == null) return StableOutput(null, false, false)
+        if (raw == null) return StableOutput(null, isTransition = false, isNewCommitted = false)
 
-        val state = states.getOrPut(raw.handedness) { HandState() }
         val now = raw.timestampMs
-        val gesture = if (raw.confidence >= cfg.confidenceThreshold) raw.gesture else GestureType.UNKNOWN
+        val effective = if (raw.gesture.isKnown && raw.confidence >= cfg.confidenceThreshold) raw else raw.asUnknown()
+        val key = if (effective.gesture.isKnown) effective.key else ""
 
-        if (gesture != state.candidate) {
-            state.candidate = gesture
-            state.candidateSinceMs = now
+        if (key != candidateKey) {
+            candidateKey = key
+            candidateSinceMs = now
         }
 
-        val heldLongEnough = gesture.isKnown && (now - state.candidateSinceMs >= cfg.holdDurationMs)
-        if (!heldLongEnough) {
-            return StableOutput(raw.copy(held = false), isTransition = false, isNewCommitted = false)
+        if (key.isEmpty()) {
+            // Neutral for a moment: allow the same gesture to be committed again later.
+            if (now - candidateSinceMs >= REARM_MS) committedKey = ""
+            return StableOutput(effective.copy(held = false), isTransition = false, isNewCommitted = false)
         }
 
-        val isTransition = state.committed.isKnown && gesture != state.committed
-        val isNewCommitted = gesture != state.committed && (now - state.committedAtMs >= cfg.minTransitionIntervalMs)
-
-        val inDedupeWindow = gesture == state.committed && (now - state.lastEmittedAtMs < cfg.dedupeWindowMs)
-        if (inDedupeWindow) {
-            return StableOutput(raw.copy(held = true), isTransition = false, isNewCommitted = false)
+        if (now - candidateSinceMs < cfg.holdDurationMs) {
+            return StableOutput(effective.copy(held = false), isTransition = false, isNewCommitted = false)
         }
 
-        if (isNewCommitted) {
-            state.committed = gesture
-            state.committedAtMs = now
-            state.lastEmittedAtMs = now
+        val isNew = key != committedKey && (now - committedAtMs >= cfg.minTransitionIntervalMs)
+        val isTransition = isNew && committedKey.isNotEmpty()
+        if (isNew) {
+            committedKey = key
+            committedAtMs = now
         }
-
-        return StableOutput(
-            result = raw.copy(gesture = gesture, held = true),
-            isTransition = isTransition && isNewCommitted,
-            isNewCommitted = isNewCommitted
-        )
+        return StableOutput(effective.copy(held = true), isTransition = isTransition, isNewCommitted = isNew)
     }
 
-    fun reset(handedness: Handedness? = null) {
-        if (handedness == null) states.clear() else states.remove(handedness)
+    fun reset() {
+        candidateKey = ""
+        candidateSinceMs = 0L
+        committedKey = ""
+        committedAtMs = 0L
+    }
+
+    private companion object {
+        const val REARM_MS = 400L
     }
 }
