@@ -39,6 +39,11 @@ class SettingsRepository(context: Context) {
             ttsRate = prefs.getFloat("ttsRate", d.ttsRate),
             ttsVolume = prefs.getFloat("ttsVolume", d.ttsVolume),
             ttsVoiceName = prefs.getString("ttsVoiceName", d.ttsVoiceName),
+            humanVoiceEnabled = prefs.getBoolean("humanVoiceEnabled", d.humanVoiceEnabled),
+            humanVoiceApiKey = prefs.getString("humanVoiceApiKey", d.humanVoiceApiKey) ?: "",
+            humanVoiceId = prefs.getString("humanVoiceId", d.humanVoiceId) ?: "",
+            humanVoiceName = prefs.getString("humanVoiceName", d.humanVoiceName) ?: "",
+            landmarkSmoothing = prefs.getFloat("landmarkSmoothing", d.landmarkSmoothing),
             showLandmarks = prefs.getBoolean("showLandmarks", d.showLandmarks),
             showDebug = prefs.getBoolean("showDebug", d.showDebug),
             keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn)
@@ -73,6 +78,11 @@ class SettingsRepository(context: Context) {
             .putFloat("ttsRate", c.ttsRate)
             .putFloat("ttsVolume", c.ttsVolume)
             .putString("ttsVoiceName", c.ttsVoiceName)
+            .putBoolean("humanVoiceEnabled", c.humanVoiceEnabled)
+            .putString("humanVoiceApiKey", c.humanVoiceApiKey)
+            .putString("humanVoiceId", c.humanVoiceId)
+            .putString("humanVoiceName", c.humanVoiceName)
+            .putFloat("landmarkSmoothing", c.landmarkSmoothing)
             .putBoolean("showLandmarks", c.showLandmarks)
             .putBoolean("showDebug", c.showDebug)
             .putBoolean("keepScreenOn", c.keepScreenOn)

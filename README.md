@@ -65,3 +65,13 @@ The MediaPipe hand landmarker model is expected at `app/src/main/assets/hand_lan
 - **Train on the spot** – library button → **+ Gesture** (name, optional spoken phrase, one or two hands, hold the pose
   for ~4 s) or **+ Sequence** (perform the gestures in order, tap Save). Tap an item to rename, ✕ to delete.
 - **Everything is a setting** – detection, recognition, sequence, palm, voice and display options, all persisted.
+
+## Landmark alignment & humanlike voice
+
+- Preview and analysis frames are bound with a shared CameraX `ViewPort`; each frame is cropped to exactly the
+  visible preview area, so landmarks sit on the hand in portrait and landscape. Drawn landmarks use One-Euro
+  smoothing (Settings → Landmark smoothing) and disappear if frames stop arriving.
+- **Humanlike voice (optional, free):** Settings → *Humanlike voice* → paste a free ElevenLabs API key
+  (elevenlabs.io → Profile → API Keys) and pick a voice. Free plan = 10,000 credits/month, non-commercial,
+  attribution required. Phrases are cached on the device, so repeated gestures cost no credits and work offline.
+  If the network/quota fails the app falls back to the system voice automatically.

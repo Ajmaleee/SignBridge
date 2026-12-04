@@ -41,7 +41,7 @@ class CameraFrameAnalyzer(
 
         try {
             val bitmap = imageProxyToBitmap(imageProxy)
-            val transformed = rotateAndMirror(bitmap, imageProxy.imageInfo.rotationDegrees, isFrontCamera())
+            val transformed = transformFrame(bitmap, imageProxy.cropRect, imageProxy.imageInfo.rotationDegrees, isFrontCamera())
             val mpImage = BitmapImageBuilder(transformed).build()
             val frameTimeMs = imageProxy.imageInfo.timestamp / 1_000_000L
             engine.detectAsync(mpImage, frameTimeMs)
@@ -103,15 +103,22 @@ class CameraFrameAnalyzer(
         return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmapBuffer = it }
     }
 
-    private fun rotateAndMirror(source: Bitmap, rotationDegrees: Int, mirror: Boolean): Bitmap {
-        val needsTransform = rotationDegrees != 0 || mirror
-        if (!needsTransform) return source
-        val matrix = Matrix().apply {
-            if (rotationDegrees != 0) postRotate(rotationDegrees.toFloat(), source.width / 2f, source.height / 2f)
-            if (mirror) postScale(-1f, 1f, source.width / 2f, source.height / 2f)
+    /**
+     * Crops to what CameraX's ViewPort says is visible in the preview, rotates the frame upright
+     * and mirrors it for the front camera. This keeps landmark coordinates aligned 1:1 with
+     * what the user sees on screen (portrait, landscape, any aspect ratio).
+     */
+    private fun transformFrame(source: Bitmap, cropRect: android.graphics.Rect?, rotationDegrees: Int, mirror: Boolean): Bitmap {
+        var crop = cropRect
+        if (crop == null || crop.width() <= 0 || crop.height() <= 0) {
+            crop = android.graphics.Rect(0, 0, source.width, source.height)
         }
-        val outW = if (rotationDegrees % 180 == 0) source.width else source.height
-        val outH = if (rotationDegrees % 180 == 0) source.height else source.width
+        val cw = crop.width()
+        val ch = crop.height()
+        val swap = rotationDegrees % 180 != 0
+        val outW = if (swap) ch else cw
+        val outH = if (swap) cw else ch
+
         val existing = rotatedBitmap
         val target = if (existing != null && existing.width == outW && existing.height == outH && !existing.isRecycled) {
             existing
@@ -119,14 +126,16 @@ class CameraFrameAnalyzer(
             existing?.recycle()
             Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888).also { rotatedBitmap = it }
         }
+
+        val matrix = Matrix()
+        matrix.postTranslate(-(crop.left + crop.right) / 2f, -(crop.top + crop.bottom) / 2f)
+        if (rotationDegrees != 0) matrix.postRotate(rotationDegrees.toFloat())
+        if (mirror) matrix.postScale(-1f, 1f)
+        matrix.postTranslate(outW / 2f, outH / 2f)
+
         val canvas = android.graphics.Canvas(target)
         canvas.drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
-        val drawMatrix = Matrix(matrix)
-        if (rotationDegrees % 180 != 0) {
-            // Adjust for swapped dimensions after rotation
-            drawMatrix.postTranslate((outW - source.width) / 2f, (outH - source.height) / 2f)
-        }
-        canvas.drawBitmap(source, drawMatrix, null)
+        canvas.drawBitmap(source, matrix, null)
         return target
     }
 

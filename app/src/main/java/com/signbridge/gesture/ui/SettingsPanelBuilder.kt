@@ -29,6 +29,8 @@ class SettingsPanelBuilder(
     interface Host {
         fun pickVoice()
         fun openLibrary()
+        fun setApiKey()
+        fun pickHumanVoice()
     }
 
     private val density = context.resources.displayMetrics.density
@@ -103,7 +105,18 @@ class SettingsPanelBuilder(
             vm.updateConfig { it.copy(clearAfterRead = on) }
         }
 
-        section("Voice")
+        section("Humanlike voice (free, optional)")
+        note("Uses ElevenLabs' free plan: 10,000 credits a month, non-commercial. Needs internet and a free API key. " +
+            "Every phrase is cached on the phone, so repeated gestures cost nothing and also play offline. " +
+            "If anything fails, the system voice is used.")
+        switchRow("Use humanlike voice", null, c.humanVoiceEnabled) { on ->
+            vm.updateConfig { it.copy(humanVoiceEnabled = on) }
+        }
+        button("API key…  (${if (c.humanVoiceApiKey.isBlank()) "not set" else "set"})") { host.setApiKey() }
+        button("Choose humanlike voice…  (now: ${c.humanVoiceName.ifBlank { "Adam, deep male (default)" }})") { host.pickHumanVoice() }
+        button("Test voice") { vm.testVoice() }
+
+        section("System voice (offline fallback)")
         switchRow("Speak aloud", null, c.speechEnabled) { on -> vm.updateConfig { it.copy(speechEnabled = on) } }
         switchRow("Say each gesture as it is detected", null, c.speakGestures) { on ->
             vm.updateConfig { it.copy(speakGestures = on) }
@@ -126,6 +139,9 @@ class SettingsPanelBuilder(
         button("Test voice") { vm.testVoice() }
 
         section("Display")
+        slider("Landmark smoothing", 0f, 1f, 0.05f, c.landmarkSmoothing, pct) { v ->
+            vm.updateConfig { it.copy(landmarkSmoothing = v) }
+        }
         switchRow("Show hand landmarks", null, c.showLandmarks) { on -> vm.updateConfig { it.copy(showLandmarks = on) } }
         switchRow("Show debug (FPS / latency)", null, c.showDebug) { on -> vm.updateConfig { it.copy(showDebug = on) } }
         switchRow("Keep screen on", null, c.keepScreenOn) { on -> vm.updateConfig { it.copy(keepScreenOn = on) } }
@@ -145,6 +161,16 @@ class SettingsPanelBuilder(
 
     private val pct: (Float) -> String = { String.format(Locale.US, "%d%%", (it * 100f).roundToInt()) }
     private val ms: (Float) -> String = { "${it.roundToInt()} ms" }
+
+    private fun note(text: String) {
+        val tv = TextView(context).apply {
+            this.text = text
+            setTextColor(secondary)
+            textSize = 12f
+            setPadding(0, dp(2), 0, dp(6))
+        }
+        container.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
 
     private fun section(title: String) {
         val tv = TextView(context).apply {

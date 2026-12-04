@@ -27,6 +27,7 @@ import androidx.camera.core.AspectRatio
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -75,6 +76,7 @@ class MainActivity : AppCompatActivity(), SettingsPanelBuilder.Host {
     private val pendingFrame = AtomicReference<RecognitionFrame?>(null)
     @Volatile private var lastFpsPostMs = 0L
 
+    private var viewPortRetries = 0
     private var lastRenderedLibrary: Library? = null
     private var settingsWasVisible = false
 
@@ -88,7 +90,7 @@ class MainActivity : AppCompatActivity(), SettingsPanelBuilder.Host {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
         override fun onDisplayChanged(displayId: Int) {
-            updateTargetRotation()
+            scheduleRebind()
         }
     }
 
@@ -141,7 +143,7 @@ class MainActivity : AppCompatActivity(), SettingsPanelBuilder.Host {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         applyPanelLayout()
-        binding.root.post { updateTargetRotation() }
+        scheduleRebind()
     }
 
     override fun onDestroy() {
@@ -238,6 +240,73 @@ class MainActivity : AppCompatActivity(), SettingsPanelBuilder.Host {
     // SettingsPanelBuilder.Host
     override fun openLibrary() {
         viewModel.showLibrary(true)
+    }
+
+    // SettingsPanelBuilder.Host
+    override fun setApiKey() {
+        val pad = dp(20)
+        val input = EditText(this).apply {
+            hint = "Paste your ElevenLabs API key"
+            setText(viewModel.uiState.value.config.humanVoiceApiKey)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine()
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, dp(8), pad, 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("ElevenLabs API key (free)")
+            .setMessage("1. Create a free account at elevenlabs.io\n2. Profile → API Keys → Create\n3. Paste the key here.\n\nThe key is stored only on this device.")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val key = input.text.toString().trim()
+                viewModel.updateConfig { it.copy(humanVoiceApiKey = key, humanVoiceEnabled = key.isNotEmpty()) }
+                settingsBuilder.build(viewModel.uiState.value.config)
+                if (key.isNotEmpty()) viewModel.testVoice()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    // SettingsPanelBuilder.Host
+    override fun pickHumanVoice() {
+        val key = viewModel.uiState.value.config.humanVoiceApiKey
+        if (key.isBlank()) {
+            toast("Set your free ElevenLabs API key first")
+            return
+        }
+        toast("Loading voices…")
+        viewModel.speech.fetchHumanVoices(key) { voices, error ->
+            runOnUiThread {
+                if (voices == null) {
+                    toast(error ?: "Could not load voices")
+                    return@runOnUiThread
+                }
+                if (voices.isEmpty()) {
+                    toast("No voices found on this account")
+                    return@runOnUiThread
+                }
+                val labels = voices.map { v ->
+                    if (v.description.isBlank()) v.name else "${v.name} — ${v.description}"
+                }.toTypedArray()
+                val currentId = viewModel.uiState.value.config.humanVoiceId
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Humanlike voice (male voices first)")
+                    .setSingleChoiceItems(labels, voices.indexOfFirst { it.id == currentId }) { dialog, which ->
+                        val chosen = voices[which]
+                        viewModel.updateConfig {
+                            it.copy(humanVoiceId = chosen.id, humanVoiceName = chosen.name, humanVoiceEnabled = true)
+                        }
+                        viewModel.testVoice()
+                        dialog.dismiss()
+                        settingsBuilder.build(viewModel.uiState.value.config)
+                    }
+                    .setNegativeButton("Close", null)
+                    .show()
+            }
+        }
     }
 
     // ------------------------------------------------------------------ training flows & dialogs
@@ -381,6 +450,7 @@ class MainActivity : AppCompatActivity(), SettingsPanelBuilder.Host {
         binding.debugPanel.visibility = if (cfg.showDebug) View.VISIBLE else View.GONE
 
         binding.handOverlay.visibility = if (cfg.showLandmarks) View.VISIBLE else View.GONE
+        binding.handOverlay.smoothing = cfg.landmarkSmoothing
         binding.viewFinder.keepScreenOn = cfg.keepScreenOn
         binding.btnMute.alpha = if (cfg.speechEnabled) 1f else 0.4f
 
@@ -602,11 +672,17 @@ class MainActivity : AppCompatActivity(), SettingsPanelBuilder.Host {
 
     private fun currentRotation(): Int = binding.viewFinder.display?.rotation ?: Surface.ROTATION_0
 
-    /** Keeps analysis frames upright after a rotation (portrait <-> landscape, 180°). */
-    private fun updateTargetRotation() {
-        val rotation = binding.viewFinder.display?.rotation ?: return
-        imageAnalysis?.targetRotation = rotation
-        preview?.targetRotation = rotation
+    private val rebindRunnable = Runnable {
+        if (hasCameraPermission()) bindCameraUseCases()
+    }
+
+    /**
+     * After a rotation the preview's visible area changes, so the shared ViewPort (which crops the
+     * analysis frames to exactly what is on screen) has to be recreated. Debounced.
+     */
+    private fun scheduleRebind() {
+        binding.root.removeCallbacks(rebindRunnable)
+        binding.root.postDelayed(rebindRunnable, 250L)
     }
 
     private fun bindCameraUseCases() {
@@ -635,9 +711,23 @@ class MainActivity : AppCompatActivity(), SettingsPanelBuilder.Host {
         preview = previewUseCase
         imageAnalysis = analysisUseCase
 
+        // Shared ViewPort: preview and analysis then show exactly the same area, which keeps the
+        // landmark overlay perfectly aligned with the hand. It is null until the view is laid out.
+        val viewPort = binding.viewFinder.viewPort
+        if (viewPort == null && viewPortRetries < 8) {
+            viewPortRetries++
+            binding.viewFinder.postDelayed({ bindCameraUseCases() }, 120L)
+            return
+        }
+        viewPortRetries = 0
+
         try {
             provider.unbindAll()
-            provider.bindToLifecycle(this, cameraSelector, previewUseCase, analysisUseCase)
+            val group = UseCaseGroup.Builder()
+                .addUseCase(previewUseCase)
+                .addUseCase(analysisUseCase)
+            if (viewPort != null) group.setViewPort(viewPort)
+            provider.bindToLifecycle(this, cameraSelector, group.build())
             binding.viewFinder.scaleX = 1f
         } catch (e: Exception) {
             Log.e(TAG, "bindCameraUseCases failed", e)

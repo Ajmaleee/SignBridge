@@ -14,8 +14,8 @@ data class GestureConfig(
 
     // ---- Detection / camera ----
     val maxHands: Int = 2,
-    val minHandDetectionConfidence: Float = 0.5f,
-    val minHandPresenceConfidence: Float = 0.5f,
+    val minHandDetectionConfidence: Float = 0.6f,
+    val minHandPresenceConfidence: Float = 0.6f,
     val minTrackingConfidence: Float = 0.5f,
     val useGpuDelegate: Boolean = false,
     val analysisResolution: Int = 1,
@@ -39,8 +39,16 @@ data class GestureConfig(
     /** null = automatically pick the deepest male-sounding voice available. */
     val ttsVoiceName: String? = null,
 
+    // ---- Humanlike voice (ElevenLabs free plan, optional, needs internet + free API key) ----
+    val humanVoiceEnabled: Boolean = false,
+    val humanVoiceApiKey: String = "",
+    val humanVoiceId: String = "",
+    val humanVoiceName: String = "",
+
     // ---- Display ----
     val showLandmarks: Boolean = true,
+    /** 0 = raw landmarks, 1 = heavy smoothing of the drawn skeleton. */
+    val landmarkSmoothing: Float = 0.5f,
     val showDebug: Boolean = false,
     val keepScreenOn: Boolean = true
 ) {

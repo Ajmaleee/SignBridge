@@ -26,6 +26,12 @@ class SpeechEngine(
     private var utteranceCounter = 0
     private var voiceApplied = false
 
+    private val human = HumanVoice(
+        context.applicationContext,
+        onFallback = { text, flush -> speakSystem(text, flush) },
+        onMessage = onMessage
+    )
+
     init {
         tts = TextToSpeech(context.applicationContext) { status -> onInit(status) }
     }
@@ -72,6 +78,22 @@ class SpeechEngine(
 
     fun speak(text: String, flush: Boolean = true) {
         if (!config.speechEnabled || text.isBlank()) return
+        if (config.humanVoiceEnabled && config.humanVoiceApiKey.isNotBlank()) {
+            val voiceId = config.humanVoiceId.ifBlank { HumanVoice.DEFAULT_VOICE_ID }
+            val speed = (config.ttsRate / 0.9f).coerceIn(0.7f, 1.3f)
+            human.speak(text, flush, config.humanVoiceApiKey.trim(), voiceId, config.ttsVolume, speed)
+            return
+        }
+        speakSystem(text, flush)
+    }
+
+    /** Humanlike voices of the ElevenLabs account (free plan: premade voices). */
+    fun fetchHumanVoices(apiKey: String, callback: (List<HumanVoice.VoiceInfo>?, String?) -> Unit) {
+        human.fetchVoices(apiKey.trim(), callback)
+    }
+
+    private fun speakSystem(text: String, flush: Boolean) {
+        if (!config.speechEnabled || text.isBlank()) return
         val t = tts
         if (!ready || t == null) {
             pending = text to flush
@@ -84,10 +106,12 @@ class SpeechEngine(
     }
 
     fun stop() {
+        human.stop()
         try { tts?.stop() } catch (e: Exception) { Log.w(TAG, "stop failed", e) }
     }
 
     fun shutdown() {
+        human.shutdown()
         ready = false
         try {
             tts?.stop()
